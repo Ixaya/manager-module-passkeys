@@ -64,16 +64,34 @@ touched.
 
 ## Install
 
-The module is not on Packagist yet, so a project pulls it from its repository:
+The repository is public and carries the `0.1.0` tag, but the package is
+**not on Packagist yet** — that publication is a human step. Until it happens
+Composer has to be told where the package lives:
 
 ```bash
 composer config repositories.manager-module-passkeys vcs https://github.com/Ixaya/manager-module-passkeys.git
-composer require ixaya/manager-module-passkeys
+composer require ixaya/manager-module-passkeys:^0.1
 ```
 
-Then make it a module the project actually runs. `module enable` is not a
-command in the contract-v1 framework: the switch is the project's own registry,
-in `application/config/modules.php`:
+That pulls `web-auth/webauthn-lib` and its transitives from Packagist as usual.
+Once the package is published, the `repositories` line can go.
+
+**The module has to be where the loader looks.** In `ixaya/manager` 2.5.2 the
+loader resolves module classes from `application/modules/<module>` only, and
+`modules enable` / `modules verify` are not commands of that release
+(`manager/tools/help` lists neither; the registry is a framework card):
+
+```bash
+mkdir -p application/modules/passkeys
+tar -C vendor/ixaya/manager-module-passkeys --exclude=.git -cf - . | tar -xf - -C application/modules/passkeys
+```
+
+Copied, not symlinked: a VCS install keeps its `.git` inside `vendor/`, which
+has no business in the application's module tree.
+
+A framework that ships the contract-v1 registry (it is not in 2.5.2) turns the
+copy into a declared, checkable activation in the project's own
+`application/config/modules.php`:
 
 ```php
 $config['modules_registry'] = true;
@@ -84,21 +102,15 @@ $config['modules'] = [
 ];
 ```
 
-and the schema:
+and then `bin/cli_run.sh manager/tools/modules verify passkeys` answers
+`0 error(s)`.
+
+Then the schema, and the two settings that must match this installation:
 
 ```bash
+export PASSKEYS_RP_ID="manager.example.com"     # the domain the key is bound to
+export PASSKEYS_ORIGIN="https://manager.example.com"
 bin/cli_run.sh manager/tools/migrate
-bin/cli_run.sh manager/tools/modules verify passkeys
-```
-
-Register the module's location once, if the project has never used a Composer
-module:
-
-```php
-// application/config/modules.php
-$config['modules_locations'] = [
-	__DIR__ . '/../../vendor/ixaya/manager-module-passkeys/' => '../../vendor/ixaya/manager-module-passkeys/',
-];
 ```
 
 ## Policy

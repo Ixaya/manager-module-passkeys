@@ -236,7 +236,21 @@ class Passkeys_login_lib
 	protected function profile(object $user): array
 	{
 		$profile = clone $user;
-		unset($profile->password, $profile->active, $profile->last_login);
+
+		// Same shape the password route answers with, plus the token columns a
+		// reset or a remember-me cookie would otherwise hand to a client.
+		foreach ([
+			'password',
+			'active',
+			'last_login',
+			'activation_code',
+			'forgotten_password_code',
+			'forgotten_password_time',
+			'forgotten_password_selector',
+			'remember_code',
+		] as $column) {
+			unset($profile->{$column});
+		}
 
 		return (array) $profile;
 	}
