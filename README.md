@@ -64,7 +64,7 @@ touched.
 
 ## Install
 
-The repository is public and carries the `0.1.0` tag, but the package is
+The repository is public and carries the `0.1.2` tag, but the package is
 **not on Packagist yet** — that publication is a human step. Until it happens
 Composer has to be told where the package lives:
 
@@ -131,6 +131,14 @@ user who owns a key, and neither does the key alone: the assertion leaves a
 single-use ticket behind and the password completes it, in that order. A user
 who owns **no** key keeps signing in exactly as before — that is what stops this
 policy from locking anyone out.
+
+The ticket is one more row of `passkey_challenge`: `Passkey_challenge::issue_ticket()`
+inserts it with `purpose = 'second_factor'`, `challenge_hash = sha256('ticket' . $token)`
+and the same expiry, and `claim_ticket()` claims it exactly once with a
+compare-and-set on `consumed_at` — the mechanism the challenges already use.
+There is no table of its own; `passkey_credential` and `passkey_challenge` are
+the module's whole schema (0.1.2 drops the unused `passkey_second_factor` table
+that 0.1.1 created).
 
 **Primary.** The assertion opens the session by itself, discoverable or with a
 username. The password still works: nothing here turns the password into
